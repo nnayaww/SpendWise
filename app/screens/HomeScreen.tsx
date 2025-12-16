@@ -7,11 +7,17 @@ import {
   Image,
   Pressable,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 
+import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
+
 export default function HomeScreen() {
+  const { paddedContainer, horizontalGutter } = useResponsiveLayout();
+
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <View style={[styles.container, paddedContainer]}>
       {/* Top Bar */}
       <View style={styles.topBar}>
         <Text style={styles.topTitle}>Dashboard</Text>
@@ -76,10 +82,11 @@ export default function HomeScreen() {
       </ScrollView>
 
       {/* Floating Action Button */}
-      <Pressable style={styles.fab}>
+      <Pressable style={[styles.fab, { right: horizontalGutter }]}>
         <MaterialIcons name="add" size={28} color="#fff" />
       </Pressable>
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -115,6 +122,10 @@ const expenses = [
 ];
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#F5F7FA",
+  },
   container: {
     flex: 1,
     backgroundColor: "#F5F7FA",
@@ -124,7 +135,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
   },
@@ -264,7 +274,6 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     bottom: 26,
-    right: 26,
     height: 56,
     width: 56,
     borderRadius: 16,

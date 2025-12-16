@@ -51,3 +51,21 @@ export const Fonts = Platform.select({
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });
+
+export const Palette = {
+  primary: '#0B69FF',
+  secondary: '#FF8A00',
+  backgroundLight: '#F5F7FA',
+  backgroundDark: '#050910',
+  cardLight: '#FFFFFF',
+  cardDark: '#151B26',
+  textLight: '#11181C',
+  textDark: '#F4F6FB',
+  mutedLight: '#6B7280',
+  mutedDark: '#94A3B8',
+  success: '#16A34A',
+  warning: '#F59E0B',
+  danger: '#DC2626',
+  borderLight: '#E5E7EB',
+  borderDark: '#1F2937',
+};

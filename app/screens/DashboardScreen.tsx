@@ -7,19 +7,35 @@ import {
   Image,
   Pressable,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+
+import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
+import { useProfile } from "@/hooks/use-profile";
 
 export default function DashboardScreen() {
+  const { paddedContainer, horizontalGutter } = useResponsiveLayout();
+  const router = useRouter();
+  const avatarSize = horizontalGutter >= 32 ? 52 : 40;
+  const { avatarUri } = useProfile();
+
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <View style={[styles.container, paddedContainer]}>
       {/* Top App Bar */}
       <View style={styles.topBar}>
         <Text style={styles.topTitle}>Dashboard</Text>
 
-        <Pressable style={styles.avatarWrapper}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open settings"
+          onPress={() => router.push("/settings")}
+          style={[styles.avatarWrapper, { height: avatarSize, width: avatarSize, borderRadius: avatarSize / 2 }]}
+        >
           <Image
             source={{
-              uri: "https://lh3.googleusercontent.com/aida-public/AB6AXuCOC3SpvHPY_CvSik0nUzNcuBNWC3kK_Ilj-fVw9IcbMqiJOKGs6zt-Hix0lKfX6YWT9bDK4oP8bgNVR-pqJPoCTDplAtbp69MYiYenjP0PhoKICATbsGc99PplUfEj-x0GY2vATrolhmArKOOe70094z1RrpRg6pvh0g6sJAwMJdFweNdmPDMIn6wns6X_B5uHDUQciUq8HSYylsYNVW4sZOhZAgLXRhS3lgpI81IY9Q1f37loNKw1LdQqh3J48f6X6Q4Nq6zVBiI",
+              uri: avatarUri,
             }}
             style={styles.avatar}
           />
@@ -71,10 +87,11 @@ export default function DashboardScreen() {
       </ScrollView>
 
       {/* Floating Button */}
-      <Pressable style={styles.fab}>
+      <Pressable style={[styles.fab, { right: horizontalGutter }]}>
         <MaterialIcons name="add" size={28} color="#fff" />
       </Pressable>
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -110,6 +127,10 @@ const expenses = [
 ];
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#F5F7FA",
+  },
   container: {
     flex: 1,
     backgroundColor: "#F5F7FA",
@@ -119,7 +140,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
   },
@@ -131,9 +151,6 @@ const styles = StyleSheet.create({
   },
 
   avatarWrapper: {
-    height: 40,
-    width: 40,
-    borderRadius: 20,
     overflow: "hidden",
     backgroundColor: "#fff",
   },
@@ -254,7 +271,6 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     bottom: 26,
-    right: 26,
     height: 56,
     width: 56,
     borderRadius: 28,

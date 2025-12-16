@@ -1,98 +1,397 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Link, Href } from 'expo-router';
+import React from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { Palette } from '@/constants/theme';
+import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
+import { useBudgets } from '@/hooks/use-budgets';
+import { useProfile } from '@/hooks/use-profile';
 
-export default function HomeScreen() {
+type QuickAction = {
+  label: string;
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  href: Href;
+};
+
+type Transaction = {
+  merchant: string;
+  category: string;
+  amount: string;
+  date: string;
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+};
+
+const quickActions: QuickAction[] = [
+  { label: 'Budgets', icon: 'pie-chart', href: '/budget/screen' },
+  { label: 'Scan Receipt', icon: 'document-scanner', href: '/screens/ScanReceiptScreen' },
+  { label: 'Find Expense', icon: 'tune', href: '/screens/SearchFilterScreen' },
+  { label: 'Reports', icon: 'insights', href: '/screens/ReportsScreen' },
+];
+
+const transactions: Transaction[] = [
+  { merchant: 'Starbucks', category: 'Food & Drink', amount: '-$5.75', date: 'Today, 9:15 AM', icon: 'coffee' },
+  { merchant: 'Amazon', category: 'Shopping', amount: '-$42.99', date: 'Yesterday', icon: 'shopping-cart' },
+  { merchant: 'Shell', category: 'Transportation', amount: '-$55.12', date: 'Oct 26', icon: 'local-gas-station' },
+  { merchant: 'Apple Services', category: 'Subscriptions', amount: '-$9.99', date: 'Oct 25', icon: 'subscriptions' },
+];
+
+export default function OverviewScreen() {
+  const { paddedContainer } = useResponsiveLayout();
+  const { monthlyBudgets, selectedMonth } = useBudgets();
+  const { avatarUri } = useProfile();
+  const currentMonthBudgets = monthlyBudgets[selectedMonth];
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="light-content" />
+      <ScrollView
+        contentContainerStyle={[styles.content, paddedContainer]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Link href="/screens/DashboardScreen" asChild>
+          <Pressable style={styles.heroCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.welcomeLabel}>Good Morning</Text>
+              <Text style={styles.welcomeTitle}>Nana Yaw</Text>
+              <Text style={styles.welcomeSubtitle}>You are 12% under budget this week</Text>
+            </View>
+
+            <Image
+              style={styles.avatar}
+              source={{
+                uri: avatarUri,
+              }}
             />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
+          </Pressable>
         </Link>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <View style={styles.balanceCard}>
+          <View style={styles.balanceRow}>
+            <View>
+              <Text style={styles.balanceLabel}>Current balance</Text>
+              <Text style={styles.balanceValue}>$4,860.22</Text>
+            </View>
+            <View style={styles.pill}>
+              <MaterialIcons name="north-east" size={16} color={Palette.success} />
+              <Text style={styles.pillText}>+12.4%</Text>
+            </View>
+          </View>
+
+          <View style={styles.balanceRow}>
+            <View>
+              <Text style={styles.balanceSubLabel}>Income this month</Text>
+              <Text style={styles.balanceSubValue}>$5,800.00</Text>
+            </View>
+            <View>
+              <Text style={styles.balanceSubLabel}>Expenses</Text>
+              <Text style={[styles.balanceSubValue, { color: Palette.danger }]}>$2,460.50</Text>
+            </View>
+          </View>
+        </View>
+
+        <View>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Quick actions</Text>
+            <Text style={styles.sectionHelper}>Jump into common flows</Text>
+          </View>
+
+          <View style={styles.actionGrid}>
+            {quickActions.map((action) => (
+              <Link key={action.label} href={action.href} asChild>
+                <Pressable style={styles.actionCard}>
+                  <View style={styles.actionIconBox}>
+                    <MaterialIcons name={action.icon} size={22} color={Palette.primary} />
+                  </View>
+                  <Text style={styles.actionLabel}>{action.label}</Text>
+                </Pressable>
+              </Link>
+            ))}
+          </View>
+        </View>
+
+        <View>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Budgets</Text>
+            <Text style={styles.sectionHelper}>Track categories for {selectedMonth}</Text>
+          </View>
+          <View style={styles.cardStack}>
+            {currentMonthBudgets?.categories?.length ? (
+              currentMonthBudgets.categories.map((budget) => {
+                const progress = budget.total === 0 ? 0 : Math.min(100, Math.round((budget.spent / budget.total) * 100));
+                return (
+                  <View key={budget.name} style={styles.budgetCard}>
+                    <View style={styles.budgetHeader}>
+                      <View style={styles.budgetIcon}>
+                        <MaterialIcons name={budget.icon as React.ComponentProps<typeof MaterialIcons>['name']} size={20} color="#fff" />
+                      </View>
+                      <Text style={styles.budgetLabel}>{budget.name}</Text>
+                      <Text style={styles.budgetValue}>
+                        ${budget.spent} / ${budget.total}
+                      </Text>
+                    </View>
+                    <View style={styles.progressTrack}>
+                      <View style={[styles.progressFill, { width: `${progress}%` }]} />
+                    </View>
+                    <Text style={styles.budgetHelper}>{progress}% of your limit</Text>
+                  </View>
+                );
+              })
+            ) : (
+              <Text style={styles.emptyBudgets}>No budgets yet for {selectedMonth}</Text>
+            )}
+          </View>
+        </View>
+
+        <View>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Latest activity</Text>
+            <Text style={styles.sectionHelper}>Updated hourly</Text>
+          </View>
+          <View style={styles.transactionsCard}>
+            {transactions.map((tx) => (
+              <View key={tx.merchant} style={styles.transactionRow}>
+                <View style={styles.transactionIcon}>
+                  <MaterialIcons name={tx.icon} size={22} color={Palette.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.transactionMerchant}>{tx.merchant}</Text>
+                  <Text style={styles.transactionMeta}>{tx.category} • {tx.date}</Text>
+                </View>
+                <Text style={styles.transactionAmount}>{tx.amount}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  safeArea: {
+    flex: 1,
+    backgroundColor: Palette.backgroundLight,
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 48,
+    gap: 24,
+  },
+  heroCard: {
+    backgroundColor: Palette.primary,
+    borderRadius: 24,
+    padding: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 16,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  welcomeLabel: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 14,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  welcomeTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  welcomeSubtitle: {
+    color: 'rgba(255,255,255,0.9)',
+    marginTop: 4,
+  },
+  avatar: {
+    height: 64,
+    width: 64,
+    borderRadius: 20,
+  },
+  balanceCard: {
+    backgroundColor: Palette.cardLight,
+    borderRadius: 20,
+    padding: 20,
+    gap: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  balanceLabel: {
+    color: Palette.mutedLight,
+    fontSize: 14,
+    textTransform: 'uppercase',
+  },
+  balanceValue: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: Palette.textLight,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(22,163,74,0.12)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  pillText: {
+    color: Palette.success,
+    fontWeight: '600',
+  },
+  balanceSubLabel: {
+    color: Palette.mutedLight,
+    fontSize: 13,
+  },
+  balanceSubValue: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: Palette.textLight,
+  },
+  sectionHeader: {
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Palette.textLight,
+  },
+  sectionHelper: {
+    color: Palette.mutedLight,
+  },
+  actionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  actionCard: {
+    flexBasis: '48%',
+    backgroundColor: Palette.cardLight,
+    borderRadius: 18,
+    padding: 16,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  actionIconBox: {
+    height: 44,
+    width: 44,
+    borderRadius: 14,
+    backgroundColor: '#E6EEFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Palette.textLight,
+  },
+  cardStack: {
+    gap: 14,
+  },
+  budgetCard: {
+    backgroundColor: Palette.cardLight,
+    borderRadius: 18,
+    padding: 16,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  budgetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  budgetIcon: {
+    height: 44,
+    width: 44,
+    borderRadius: 14,
+    backgroundColor: Palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  budgetLabel: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: Palette.textLight,
+  },
+  budgetValue: {
+    fontWeight: '600',
+    color: Palette.textLight,
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#E5E7EB',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: Palette.primary,
+  },
+  budgetHelper: {
+    fontSize: 13,
+    color: Palette.mutedLight,
+  },
+  emptyBudgets: {
+    color: Palette.mutedLight,
+    fontSize: 14,
+  },
+  transactionsCard: {
+    backgroundColor: Palette.cardLight,
+    borderRadius: 20,
+    paddingVertical: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  transactionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(17,24,28,0.05)',
+  },
+  transactionIcon: {
+    height: 46,
+    width: 46,
+    borderRadius: 16,
+    backgroundColor: '#E6EEFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  transactionMerchant: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Palette.textLight,
+  },
+  transactionMeta: {
+    color: Palette.mutedLight,
+    marginTop: 2,
+  },
+  transactionAmount: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Palette.textLight,
   },
 });
