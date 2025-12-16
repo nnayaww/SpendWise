@@ -69,7 +69,7 @@ export const CurrencyProvider: React.FC<React.PropsWithChildren> = ({ children }
     };
   }, [code]);
 
-  return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
+  return React.createElement(CurrencyContext.Provider, { value }, children);
 };
 
 export const useCurrency = (): CurrencyContextValue => {

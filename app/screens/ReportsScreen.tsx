@@ -25,6 +25,7 @@ import Animated, {
 import { JSX } from "react/jsx-runtime";
 
 import { useBudgets } from "@/hooks/use-budgets";
+import { useCurrency } from "@/hooks/use-currency";
 type Timeframe = "Week" | "Month" | "Year" | "All";
 
 type WeekEntry = {
@@ -189,13 +190,14 @@ type TooltipState = {
 };
 
 function Tooltip({ state }: { state: TooltipState }) {
+  const { format } = useCurrency();
   if (!state.visible || state.value == null) return null;
   const left = Math.max(8, state.x - 40);
   const top = Math.max(8, state.y - 48);
   return (
     <View style={[tooltipStyles.tooltip, { left, top }]}>
       <Text style={tooltipStyles.tooltipText}>{state.label ?? ""}</Text>
-      <Text style={tooltipStyles.tooltipValue}>${state.value}</Text>
+      <Text style={tooltipStyles.tooltipValue}>{format(state.value)}</Text>
     </View>
   );
 }
@@ -206,6 +208,7 @@ export default function ReportsScreen(): JSX.Element {
   const [timeframe, setTimeframe] = useState<Timeframe>("Month");
   const insets = useSafeAreaInsets();
   const { monthlyBudgets, selectedMonth } = useBudgets();
+  const { format } = useCurrency();
   const dataset = useMemo(() => {
     if (timeframe === "Week") return DATASETS.Week;
     if (timeframe === "Month") return DATASETS.Month;
@@ -396,7 +399,7 @@ export default function ReportsScreen(): JSX.Element {
           <View style={styles.cardHeader}>
             <View>
               <Text style={styles.cardSubtitle}>Spending ({dataset.rangeLabel})</Text>
-              <Text style={styles.cardTitle}>${totalSpent.toFixed(2)}</Text>
+              <Text style={styles.cardTitle}>{format(totalSpent)}</Text>
             </View>
 
             <View style={styles.cardMeta}>
@@ -499,7 +502,7 @@ export default function ReportsScreen(): JSX.Element {
 
               <View style={styles.donutCenter}>
                 <Text style={styles.donutSmall}>Total</Text>
-                <Text style={styles.donutValue}>${(totalCategories / 1000).toFixed(1)}k</Text>
+                <Text style={styles.donutValue}>{format(totalCategories)}</Text>
               </View>
             </View>
 

@@ -16,6 +16,7 @@ import { Palette } from '@/constants/theme';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useProfile } from '@/hooks/use-profile';
+import { useCurrency } from '@/hooks/use-currency';
 
 type QuickAction = {
   label: string;
@@ -26,7 +27,7 @@ type QuickAction = {
 type Transaction = {
   merchant: string;
   category: string;
-  amount: string;
+  amount: number;
   date: string;
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
 };
@@ -39,10 +40,10 @@ const quickActions: QuickAction[] = [
 ];
 
 const transactions: Transaction[] = [
-  { merchant: 'Starbucks', category: 'Food & Drink', amount: '-$5.75', date: 'Today, 9:15 AM', icon: 'coffee' },
-  { merchant: 'Amazon', category: 'Shopping', amount: '-$42.99', date: 'Yesterday', icon: 'shopping-cart' },
-  { merchant: 'Shell', category: 'Transportation', amount: '-$55.12', date: 'Oct 26', icon: 'local-gas-station' },
-  { merchant: 'Apple Services', category: 'Subscriptions', amount: '-$9.99', date: 'Oct 25', icon: 'subscriptions' },
+  { merchant: 'Starbucks', category: 'Food & Drink', amount: -5.75, date: 'Today, 9:15 AM', icon: 'coffee' },
+  { merchant: 'Amazon', category: 'Shopping', amount: -42.99, date: 'Yesterday', icon: 'shopping-cart' },
+  { merchant: 'Shell', category: 'Transportation', amount: -55.12, date: 'Oct 26', icon: 'local-gas-station' },
+  { merchant: 'Apple Services', category: 'Subscriptions', amount: -9.99, date: 'Oct 25', icon: 'subscriptions' },
 ];
 
 export default function OverviewScreen() {
@@ -50,6 +51,7 @@ export default function OverviewScreen() {
   const { monthlyBudgets, selectedMonth } = useBudgets();
   const { avatarUri } = useProfile();
   const currentMonthBudgets = monthlyBudgets[selectedMonth];
+  const { format } = useCurrency();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -79,7 +81,7 @@ export default function OverviewScreen() {
           <View style={styles.balanceRow}>
             <View>
               <Text style={styles.balanceLabel}>Current balance</Text>
-              <Text style={styles.balanceValue}>$4,860.22</Text>
+              <Text style={styles.balanceValue}>{format(4860.22)}</Text>
             </View>
             <View style={styles.pill}>
               <MaterialIcons name="north-east" size={16} color={Palette.success} />
@@ -90,11 +92,11 @@ export default function OverviewScreen() {
           <View style={styles.balanceRow}>
             <View>
               <Text style={styles.balanceSubLabel}>Income this month</Text>
-              <Text style={styles.balanceSubValue}>$5,800.00</Text>
+              <Text style={styles.balanceSubValue}>{format(5800)}</Text>
             </View>
             <View>
               <Text style={styles.balanceSubLabel}>Expenses</Text>
-              <Text style={[styles.balanceSubValue, { color: Palette.danger }]}>$2,460.50</Text>
+              <Text style={[styles.balanceSubValue, { color: Palette.danger }]}>{format(2460.5)}</Text>
             </View>
           </View>
         </View>
@@ -136,7 +138,7 @@ export default function OverviewScreen() {
                       </View>
                       <Text style={styles.budgetLabel}>{budget.name}</Text>
                       <Text style={styles.budgetValue}>
-                        ${budget.spent} / ${budget.total}
+                        {format(budget.spent)} / {format(budget.total)}
                       </Text>
                     </View>
                     <View style={styles.progressTrack}>
@@ -167,7 +169,7 @@ export default function OverviewScreen() {
                   <Text style={styles.transactionMerchant}>{tx.merchant}</Text>
                   <Text style={styles.transactionMeta}>{tx.category} • {tx.date}</Text>
                 </View>
-                <Text style={styles.transactionAmount}>{tx.amount}</Text>
+                <Text style={styles.transactionAmount}>{format(tx.amount)}</Text>
               </View>
             ))}
           </View>

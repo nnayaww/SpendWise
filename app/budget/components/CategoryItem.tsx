@@ -2,6 +2,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import React from "react";
 import { Text, View } from "react-native";
 import tw from "twrnc";
+import { useCurrency } from "@/hooks/use-currency";
 
 interface CategoryItemProps {
   name: string;
@@ -20,6 +21,7 @@ const CategoryItem: React.FC<CategoryItemProps> = ({
   spent,
   total,
 }) => {
+  const { format } = useCurrency();
   const spentPercent = Math.min((spent / total) * 100, 100);
 
   // Dynamic progress bar color
@@ -37,7 +39,7 @@ const CategoryItem: React.FC<CategoryItemProps> = ({
         <View style={tw`flex-row justify-between`}>
           <Text style={tw`text-gray-900 font-medium`}>{name}</Text>
           <Text style={tw.style(`text-sm font-medium`, spent > total ? "text-red-500" : "text-gray-500")}>
-            ${spent} / ${total}
+            {format(spent)} / {format(total)}
           </Text>
         </View>
         <View style={tw`h-1.5 bg-gray-200 rounded-full mt-1`}>

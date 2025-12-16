@@ -15,17 +15,21 @@ import { useRouter } from "expo-router";
 
 import { Palette } from "@/constants/theme";
 import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
+import { useCurrency } from "@/hooks/use-currency";
 
 const ReceiptDetailsScreen = () => {
   const { paddedContainer, width } = useResponsiveLayout();
   const isCompact = width < 640;
   const router = useRouter();
+  const { format } = useCurrency();
 
   const [merchant, setMerchant] = useState("The Corner Cafe");
   const [amount, setAmount] = useState("24.50");
   const [date, setDate] = useState("Oct 26, 2023");
   const [category, setCategory] = useState("Food & Drink");
   const [notes, setNotes] = useState("");
+
+  const numericAmount = Number(amount) || 0;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
@@ -71,7 +75,7 @@ const ReceiptDetailsScreen = () => {
               <View style={styles.summaryRow}>
                 <View>
                   <Text style={styles.summaryLabel}>Total</Text>
-                  <Text style={styles.summaryAmount}>${amount}</Text>
+                  <Text style={styles.summaryAmount}>{format(numericAmount)}</Text>
                 </View>
                 <View style={styles.statusPill}>
                   <MaterialIcons name="task-alt" size={16} color={Palette.success} />
