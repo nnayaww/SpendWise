@@ -1,8 +1,10 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, Text, StyleSheet, Modal, TextInput, Pressable, Alert } from "react-native";
+import React, { useMemo, useState } from "react";
+import { View, ScrollView, TouchableOpacity, Text, StyleSheet, Modal, TextInput, Pressable, Alert, Platform } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import tw from "twrnc";
 import { Picker } from '@react-native-picker/picker';
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 
 import BudgetCard from "./components/BudgetCard";
 import CategoryItem from "./components/CategoryItem";
@@ -11,12 +13,51 @@ import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
 import { useBudgets } from "@/hooks/use-budgets";
 
 const BudgetScreen: React.FC = () => {
+  const colorScheme = useColorScheme() ?? "light";
+  const isDarkMode = colorScheme === "dark";
+
   const [filter, setFilter] = useState<"Active" | "Exceeded">("Active");
   const [isAddModalVisible, setAddModalVisible] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryLimit, setNewCategoryLimit] = useState("");
+  const [isMonthPickerVisible, setMonthPickerVisible] = useState(false);
   const { paddedContainer, horizontalGutter } = useResponsiveLayout();
   const { months, selectedMonth, setSelectedMonth, monthlyBudgets, addBudgetCategory } = useBudgets();
+
+  const currentYear = new Date().getFullYear();
+
+  const getDateFromMonthLabel = (label: string) => {
+    const index = months.indexOf(label);
+    if (index >= 0) {
+      // Use the current year so the picker isn't locked to 2023
+      return new Date(currentYear, index, 1);
+    }
+    return new Date();
+  };
+
+  const [tempMonthDate, setTempMonthDate] = useState<Date>(getDateFromMonthLabel(selectedMonth));
+
+  // Constrain the date picker to a reasonable window around the current year
+  const { minMonthDate, maxMonthDate } = useMemo(() => {
+    const year = new Date().getFullYear();
+    return {
+      minMonthDate: new Date(year - 5, 0, 1),
+      maxMonthDate: new Date(year + 5, 11, 31),
+    };
+  }, []);
+
+  const applyMonthFromDate = (date: Date) => {
+    const monthIndex = date.getMonth();
+    const monthLabel = months[monthIndex];
+    if (monthLabel) {
+      setSelectedMonth(monthLabel);
+    }
+  };
+
+  const handleConfirmMonth = () => {
+    applyMonthFromDate(tempMonthDate);
+    setMonthPickerVisible(false);
+  };
 
   const currentMonthData = monthlyBudgets[selectedMonth] || {
     total: 0,
@@ -48,26 +89,47 @@ const BudgetScreen: React.FC = () => {
   };
 
   return (
-    <View style={tw`flex-1 bg-gray-100`}>
+    <View style={[tw`flex-1`, { backgroundColor: isDarkMode ? "#050910" : "#F3F4F6" }]}>
       {/* Top App Bar */}
-      <View style={[tw`bg-gray-100`, paddedContainer, styles.topBar]}>
+      <View
+        style={[
+          paddedContainer,
+          styles.topBar,
+          { backgroundColor: isDarkMode ? "#050910" : "#F3F4F6" },
+        ]}
+      >
         <View style={tw`flex-col gap-1`}>
           <Text style={tw`text-gray-900 text-2xl font-bold`}>Budgets</Text>
-          <View style={tw`flex-row justify-end`}>
-            <View style={tw`flex-row items-center bg-white rounded-lg p-1 shadow`}>
-              <MaterialIcons name="calendar-today" size={18} color="#718096" />
-              <Picker
-                selectedValue={selectedMonth}
-                onValueChange={(itemValue) => setSelectedMonth(itemValue)}
-                style={{ width: 160, color: "#1A202C" }}
-                itemStyle={{ fontSize: 14 }}
+          <View style={tw`flex-row justify-end mt-1`}>
+            {Platform.OS === "web" ? (
+              <View style={tw`flex-row items-center bg-white rounded-lg p-1 shadow`}>
+                <MaterialIcons name="calendar-today" size={18} color="#718096" />
+                <Picker
+                  selectedValue={selectedMonth}
+                  onValueChange={(itemValue) => setSelectedMonth(itemValue)}
+                  style={{ width: 160, color: "#1A202C" }}
+                  itemStyle={{ fontSize: 14 }}
+                >
+                  {months.map((month) => (
+                    <Picker.Item key={month} label={month} value={month} />
+                  ))}
+                </Picker>
+                <MaterialIcons name="expand-more" size={18} color="#718096" />
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={tw`flex-row items-center bg-white rounded-full px-3 py-2 shadow`}
+                activeOpacity={0.8}
+                onPress={() => {
+                  setTempMonthDate(getDateFromMonthLabel(selectedMonth));
+                  setMonthPickerVisible(true);
+                }}
               >
-                {months.map((month) => (
-                  <Picker.Item key={month} label={month} value={month} />
-                ))}
-              </Picker>
-              <MaterialIcons name="expand-more" size={18} color="#718096" />
-            </View>
+                <MaterialIcons name="calendar-today" size={18} color="#2563EB" />
+                <Text style={tw`ml-2 text-gray-900 font-medium`}>{selectedMonth}</Text>
+                <MaterialIcons name="expand-more" size={18} color="#718096" style={tw`ml-1`} />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </View>
@@ -152,6 +214,66 @@ const BudgetScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      {/* Month Date Picker (native) */}
+      {Platform.OS === "ios" && isMonthPickerVisible && (
+        <Modal
+          transparent
+          animationType="fade"
+          visible={isMonthPickerVisible}
+          onRequestClose={() => setMonthPickerVisible(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={[styles.modalCard, { paddingBottom: 12 }]}>
+              <Text style={styles.modalTitle}>Select month</Text>
+              <DateTimePicker
+                value={tempMonthDate}
+                mode="date"
+                display="spinner"
+                onChange={(_, date) => {
+                  if (date) {
+                    setTempMonthDate(date);
+                  }
+                }}
+                minimumDate={minMonthDate}
+                maximumDate={maxMonthDate}
+              />
+              <View style={styles.modalActions}>
+                <Pressable
+                  style={[styles.modalButton, styles.cancelButton]}
+                  onPress={() => setMonthPickerVisible(false)}
+                >
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.modalButton, styles.saveButton]}
+                  onPress={handleConfirmMonth}
+                >
+                  <Text style={styles.saveText}>Done</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {Platform.OS === "android" && isMonthPickerVisible && (
+        <DateTimePicker
+          value={tempMonthDate}
+          mode="date"
+          display="calendar"
+          onChange={(event, date) => {
+            // event.type === 'set' when confirmed, 'dismissed' when cancelled
+            if (event.type === "set" && date) {
+              setTempMonthDate(date);
+              applyMonthFromDate(date);
+            }
+            setMonthPickerVisible(false);
+          }}
+          minimumDate={minMonthDate}
+          maximumDate={maxMonthDate}
+        />
+      )}
     </View>
   );
 };

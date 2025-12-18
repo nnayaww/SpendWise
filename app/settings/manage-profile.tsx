@@ -1,4 +1,4 @@
-import React, { JSX } from "react";
+import React, { JSX, useState } from "react";
 import {
   View,
   Text,
@@ -10,11 +10,17 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useProfile } from "@/hooks/use-profile";
 
 export default function ManageProfileScreen(): JSX.Element {
   const router = useRouter();
+  const { avatarUri, fullName, email, setFullName, setEmail, setAvatarUri } = useProfile();
+
+  const [localName, setLocalName] = useState(fullName);
+  const [localEmail, setLocalEmail] = useState(email);
 
   return (
     <KeyboardAvoidingView
@@ -30,24 +36,50 @@ export default function ManageProfileScreen(): JSX.Element {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.avatarWrap}>
-          <Image
-            source={{
-              uri:
-                "https://lh3.googleusercontent.com/aida-public/AB6AXuCfyLUIwDoDxa2ASRSOkOV1Lbb4dR1C41-MiEG72juefizJEXMz-n9m36MswSH0WyNq-u-WjsBcN5GVVln4RTmpaqUgBoS_A_HLEBg2PNnSMQM5XuFO_e2FFdka-SHaNORMSlOR4Yc1mSJflYAG93IXjCEks_D57r7jfA7A4WfcGP8lyRaY_ZfJuVf10JpE-vItAn4hCt9FVMTntiik536VMrL4HJBAK3RDxtsmJac8q4Aw-esXyyd0xkXJPBFiEdBXf3lBcWjidJ4",
-            }}
-            style={styles.avatar}
+        <Pressable
+          style={styles.avatarWrap}
+          onPress={async () => {
+            try {
+              const result = await DocumentPicker.getDocumentAsync({
+                type: ["image/*"],
+                copyToCacheDirectory: true,
+                multiple: false,
+              });
+
+              if (result.canceled) {
+                return;
+              }
+
+              const asset = result.assets?.[0];
+              if (asset?.uri) {
+                setAvatarUri(asset.uri);
+              }
+            } catch (e) {
+              console.warn("Failed to pick profile image", e);
+            }
+          }}
+        >
+          <Image source={{ uri: avatarUri }} style={styles.avatar} />
+        </Pressable>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Full name</Text>
+          <TextInput
+            style={styles.input}
+            value={localName}
+            onChangeText={setLocalName}
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Full name</Text>
-          <TextInput style={styles.input} defaultValue="Alex Morgan" />
-        </View>
-
-        <View style={styles.field}>
           <Text style={styles.label}>Email</Text>
-          <TextInput style={styles.input} defaultValue="alex.morgan@email.com" keyboardType="email-address" />
+          <TextInput
+            style={styles.input}
+            value={localEmail}
+            onChangeText={setLocalEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
         </View>
 
         <View style={styles.field}>
@@ -55,7 +87,14 @@ export default function ManageProfileScreen(): JSX.Element {
           <TextInput style={styles.input} placeholder="+233 24 000 0000" keyboardType="phone-pad" />
         </View>
 
-        <Pressable style={styles.saveBtn} onPress={() => console.log("Save profile")}>
+        <Pressable
+          style={styles.saveBtn}
+          onPress={() => {
+            setFullName(localName.trim());
+            setEmail(localEmail.trim());
+            router.back();
+          }}
+        >
           <Text style={styles.saveText}>Save changes</Text>
         </Pressable>
 

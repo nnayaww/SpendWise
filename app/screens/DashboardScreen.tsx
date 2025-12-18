@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -21,6 +21,13 @@ export default function DashboardScreen() {
   const avatarSize = horizontalGutter >= 32 ? 52 : 40;
   const { avatarUri } = useProfile();
   const { format } = useCurrency();
+
+  const [filter, setFilter] = useState<"All" | "Business" | "Personal">("All");
+
+  const filteredExpenses = expenses.filter((expense) => {
+    if (filter === "All") return true;
+    return expense.type === filter;
+  });
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -53,16 +60,29 @@ export default function DashboardScreen() {
 
         {/* Filter Chips */}
         <View style={styles.filterRow}>
-          <Pressable style={[styles.chip, styles.activeChip]}>
-            <Text style={styles.activeChipText}>All</Text>
+          <Pressable
+            style={[styles.chip, filter === "All" && styles.activeChip]}
+            onPress={() => setFilter("All")}
+          >
+            <Text style={filter === "All" ? styles.activeChipText : styles.chipText}>All</Text>
           </Pressable>
 
-          <Pressable style={styles.chip}>
-            <Text style={styles.chipText}>Business</Text>
+          <Pressable
+            style={[styles.chip, filter === "Business" && styles.activeChip]}
+            onPress={() => setFilter("Business")}
+          >
+            <Text style={filter === "Business" ? styles.activeChipText : styles.chipText}>
+              Business
+            </Text>
           </Pressable>
 
-          <Pressable style={styles.chip}>
-            <Text style={styles.chipText}>Personal</Text>
+          <Pressable
+            style={[styles.chip, filter === "Personal" && styles.activeChip]}
+            onPress={() => setFilter("Personal")}
+          >
+            <Text style={filter === "Personal" ? styles.activeChipText : styles.chipText}>
+              Personal
+            </Text>
           </Pressable>
         </View>
 
@@ -71,7 +91,7 @@ export default function DashboardScreen() {
 
         {/* Expense List */}
         <View style={styles.list}>
-          {expenses.map((item, index) => (
+          {filteredExpenses.map((item, index) => (
             <View key={index} style={styles.item}>
               <View style={styles.itemLeft}>
                 <Image source={{ uri: item.image }} style={styles.itemImage} />
@@ -89,7 +109,12 @@ export default function DashboardScreen() {
       </ScrollView>
 
       {/* Floating Button */}
-      <Pressable style={[styles.fab, { right: horizontalGutter }]}>
+      <Pressable
+        style={[styles.fab, { right: horizontalGutter }]}
+        accessibilityRole="button"
+        accessibilityLabel="Add new expense"
+        onPress={() => router.push("/screens/ScanReceiptScreen")}
+      >
         <MaterialIcons name="add" size={28} color="#fff" />
       </Pressable>
       </View>
@@ -102,6 +127,7 @@ const expenses = [
     title: "Starbucks",
     sub: "Food & Drink • Oct 26",
     amount: 5.75,
+    type: "Personal" as const,
     image:
       "https://lh3.googleusercontent.com/aida-public/AB6AXuC-GxQvmmCpUgBT_XyQCBTX_pKmIzkIbGQ5K-vLf3B1cFZeP1J_PfNfYEVza30Hv9S1TR2Z1iyrH9RTtqgB3GAXOq4EcfA0fzsJvQTJH00svH9f8e3EOdbBs3ePL27F8L8g7UuyLo6CVx1QsANCKIs9HPeKCPJtaMWW1rOB4kmR4_HdyV2k57f5_oaHXgi58NRF386pjBOiiKwx60qO-D4QTGYEeHWwSSKQnfwjbU2G4IHXx_2QFoZa4-CdnmbF8gPqMX4o-nXq1gs",
   },
@@ -109,6 +135,7 @@ const expenses = [
     title: "Amazon.com",
     sub: "Shopping • Oct 25",
     amount: 42.99,
+    type: "Business" as const,
     image:
       "https://lh3.googleusercontent.com/aida-public/AB6AXuD7inu0uOQWwPrBkEI4t9tDd3bRVyOMf2otSac1Fiir4afCqMa5v0v3xaxnkyIlyGMqDikVa7miMlLV3psYxbwEKEWzwO301QPRk6v68go9CaAQsdAnq7pFhKgUGNXA4auxKFtBAmVoAptI2fDeyqob8OYqqsE-0FAL-TlAJ55KxLHjYttlRwEL-_T_5gWb53XWjSSgDO7DNhjUUJCnX2mLYQ2L3QonAscSB0XtgdZ12EhZFw1spBywBvO4iuymZcjxjxLL1sRtWC0",
   },
@@ -116,6 +143,7 @@ const expenses = [
     title: "Shell Gas",
     sub: "Transportation • Oct 24",
     amount: 55.12,
+    type: "Business" as const,
     image:
       "https://lh3.googleusercontent.com/aida-public/AB6AXuBrn38rrkDJBNfZ28wZxzHAdMHyzi_ur6Y2MEIbV98ibDWbUH5SMaiywAyes9emC1S9D1COycvCW-G0JAVBu6vTKpXlskb0HDr23Rwna4fktbvj61kSLSI9212orXP73BrRhV8k-oxrKas05o5x9la8W9EzP7J7YEj_HcvEuFpj97BaW6VUdLs3q3FLOCtczVUo3c0rNKRSmC-ooly_HsyLmG2rXMycoNlA7G4RNG-Gna4pYsYKIdPtno_Lv2ehUKkbdFlMuzoJtCE",
   },
@@ -123,6 +151,7 @@ const expenses = [
     title: "Apple",
     sub: "Subscriptions • Oct 22",
     amount: 9.99,
+    type: "Personal" as const,
     image:
       "https://lh3.googleusercontent.com/aida-public/AB6AXuCBWPXLtiwTGQC4_cMArxFSIdEqfwm2LHoMXm0mnE3X-7QwlGaHO_Mbm0gfzqD3f1QL-eamvgqIYAQDEpr5sPLIFWw8nMbEzfZ7imKy8ys9Xc4s7gLmg-jPzgH6qz06XJwdI25UeG4yugiD0TApI82Qocdw9wvpV2bFU1yMgugkDrFErL5ZjzPSY4mVN_0ROtkKg-QPu_F74iTa7JUUhZmRXVYWIxbB8fI-S7HSyoVWyx5zJXir_wM8MpP5j99wQUgKaEcbTPVb4Rw",
   },

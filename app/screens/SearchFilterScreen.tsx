@@ -1,5 +1,5 @@
 import Slider from "@react-native-community/slider";
-import React, { useState } from "react";
+import React from "react";
 import {
   ScrollView,
   Text,
@@ -12,9 +12,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 
-import { useRouter } from "expo-router";
 import { Palette } from "@/constants/theme";
 import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
+import { useExpenses } from "@/hooks/use-expenses";
 
 const categories = [
   "Food",
@@ -28,35 +28,30 @@ const categories = [
 const timeRanges = ["Today", "Last 7 days", "Last 30 days", "Custom"];
 
 export default function SearchFilterScreen() {
-  const router = useRouter();
   const { paddedContainer } = useResponsiveLayout();
-
-  const [query, setQuery] = useState("");
-  const [minAmount, setMinAmount] = useState(50);
-  const [maxAmount, setMaxAmount] = useState(200);
-  const [startTime, setStartTime] = useState("08:00");
-  const [endTime, setEndTime] = useState("22:00");
-  const [activeRange, setActiveRange] = useState<string>(timeRanges[1]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(["Food"]);
+  const { filters, setFilters, filteredExpenses } = useExpenses();
 
   const toggleCategory = (category: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(category) ? prev.filter((item) => item !== category) : [...prev, category]
-    );
+    setFilters({
+      categories: filters.categories.includes(category)
+        ? filters.categories.filter((item) => item !== category)
+        : [...filters.categories, category],
+    });
   };
 
   const handleApply = () => {
-    router.back();
+    // Filters are already applied in real time via useExpenses.
+    // This handler simply keeps the user on this screen so they can
+    // review the live "Matching expenses" results below.
   };
 
   const handleReset = () => {
-    setQuery("");
-    setMinAmount(50);
-    setMaxAmount(200);
-    setStartTime("08:00");
-    setEndTime("22:00");
-    setActiveRange(timeRanges[1]);
-    setSelectedCategories(["Food"]);
+    setFilters({
+      query: "",
+      minAmount: 0,
+      maxAmount: 1000,
+      categories: [],
+    });
   };
 
   return (
@@ -66,9 +61,6 @@ export default function SearchFilterScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Pressable style={styles.iconButton} onPress={() => router.back()}>
-            <MaterialIcons name="arrow-back" size={22} color={Palette.textLight} />
-          </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Filter your search</Text>
             <Text style={styles.subtitle}>Dial in the data you need</Text>
@@ -80,8 +72,8 @@ export default function SearchFilterScreen() {
           <View style={styles.searchRow}>
             <MaterialIcons name="search" size={20} color={Palette.mutedLight} />
             <TextInput
-              value={query}
-              onChangeText={setQuery}
+              value={filters.query}
+              onChangeText={(text) => setFilters({ query: text })}
               placeholder="Receipt, merchant, tag"
               style={styles.input}
               placeholderTextColor={Palette.mutedLight}
@@ -95,10 +87,10 @@ export default function SearchFilterScreen() {
             {timeRanges.map((range) => (
               <TouchableOpacity
                 key={range}
-                style={[styles.chip, activeRange === range && styles.activeChip]}
-                onPress={() => setActiveRange(range)}
+                style={[styles.chip, styles.chip /* reserved for future time filtering */]}
+                onPress={() => {}}
               >
-                <Text style={[styles.chipText, activeRange === range && styles.activeChipText]}>
+                <Text style={styles.chipText}>
                   {range}
                 </Text>
               </TouchableOpacity>
@@ -108,8 +100,8 @@ export default function SearchFilterScreen() {
             <View style={styles.rangeField}>
               <Text style={styles.rangeLabel}>Start</Text>
               <TextInput
-                value={startTime}
-                onChangeText={setStartTime}
+                value={"08:00"}
+                onChangeText={() => {}}
                 placeholder="08:00"
                 style={styles.rangeInput}
                 keyboardType="numeric"
@@ -118,8 +110,8 @@ export default function SearchFilterScreen() {
             <View style={styles.rangeField}>
               <Text style={styles.rangeLabel}>End</Text>
               <TextInput
-                value={endTime}
-                onChangeText={setEndTime}
+                value={"22:00"}
+                onChangeText={() => {}}
                 placeholder="22:00"
                 style={styles.rangeInput}
                 keyboardType="numeric"
@@ -131,25 +123,29 @@ export default function SearchFilterScreen() {
         <View style={styles.card}>
           <Text style={styles.cardLabel}>Amount range</Text>
           <View style={styles.sliderRow}>
-            <Text style={styles.sliderLabel}>Min: ${minAmount.toFixed(0)}</Text>
-            <Text style={styles.sliderLabel}>Max: ${maxAmount.toFixed(0)}</Text>
+            <Text style={styles.sliderLabel}>Min: ${filters.minAmount.toFixed(0)}</Text>
+            <Text style={styles.sliderLabel}>Max: ${filters.maxAmount.toFixed(0)}</Text>
           </View>
           <Slider
-            value={minAmount}
+            value={filters.minAmount}
             minimumValue={0}
-            maximumValue={maxAmount - 5}
+            maximumValue={filters.maxAmount - 5}
             step={5}
-            onValueChange={(value) => setMinAmount(Math.min(value, maxAmount - 5))}
+            onValueChange={(value) =>
+              setFilters({ minAmount: Math.min(value, filters.maxAmount - 5) })
+            }
             minimumTrackTintColor={Palette.primary}
             maximumTrackTintColor={Palette.borderLight}
             thumbTintColor={Palette.primary}
           />
           <Slider
-            value={maxAmount}
-            minimumValue={minAmount + 5}
+            value={filters.maxAmount}
+            minimumValue={filters.minAmount + 5}
             maximumValue={1000}
             step={5}
-            onValueChange={(value) => setMaxAmount(Math.max(value, minAmount + 5))}
+            onValueChange={(value) =>
+              setFilters({ maxAmount: Math.max(value, filters.minAmount + 5) })
+            }
             minimumTrackTintColor={Palette.secondary}
             maximumTrackTintColor={Palette.borderLight}
             thumbTintColor={Palette.secondary}
@@ -160,7 +156,7 @@ export default function SearchFilterScreen() {
           <Text style={styles.cardLabel}>Categories</Text>
           <View style={styles.categoryGrid}>
             {categories.map((category) => {
-              const active = selectedCategories.includes(category);
+              const active = filters.categories.includes(category);
               return (
                 <TouchableOpacity
                   key={category}
@@ -182,6 +178,28 @@ export default function SearchFilterScreen() {
             <Text style={styles.secondaryBtnText}>Reset</Text>
           </Pressable>
         </View>
+
+        {/* Live results preview */}
+        <View style={styles.resultsHeader}>
+          <Text style={styles.resultsTitle}>Matching expenses</Text>
+          <Text style={styles.resultsCount}>{filteredExpenses.length} found</Text>
+        </View>
+        <View style={styles.resultsList}>
+          {filteredExpenses.map((expense) => (
+            <View key={expense.id} style={styles.resultItem}>
+              <View style={styles.resultLeft}>
+                <View style={styles.resultAvatar}>
+                  <Text style={styles.resultAvatarText}>{expense.title.charAt(0)}</Text>
+                </View>
+                <View>
+                  <Text style={styles.resultTitle}>{expense.title}</Text>
+                  <Text style={styles.resultSub}>{expense.sub}</Text>
+                </View>
+              </View>
+              <Text style={styles.resultAmount}>-${expense.amount.toFixed(2)}</Text>
+            </View>
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -200,19 +218,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-start",
     gap: 16,
-  },
-  iconButton: {
-    height: 42,
-    width: 42,
-    borderRadius: 14,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 1,
   },
   title: {
     fontSize: 22,
@@ -353,5 +360,63 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     color: Palette.mutedLight,
     fontWeight: "600",
+  },
+  resultsHeader: {
+    marginTop: 12,
+    marginBottom: 4,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  resultsTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: Palette.textLight,
+  },
+  resultsCount: {
+    fontSize: 14,
+    color: Palette.mutedLight,
+  },
+  resultsList: {
+    gap: 8,
+  },
+  resultItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Palette.borderLight,
+  },
+  resultLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  resultAvatar: {
+    height: 32,
+    width: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(11,105,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  resultAvatarText: {
+    color: Palette.primary,
+    fontWeight: "700",
+  },
+  resultTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Palette.textLight,
+  },
+  resultSub: {
+    fontSize: 12,
+    color: Palette.mutedLight,
+  },
+  resultAmount: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Palette.textLight,
   },
 });

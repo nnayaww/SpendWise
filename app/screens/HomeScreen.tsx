@@ -1,34 +1,31 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Image,
-  Pressable,
-} from "react-native";
+import { View, Text, StyleSheet, ScrollView, Image, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 
 import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
 import { useCurrency } from "@/hooks/use-currency";
+import { useProfile } from "@/hooks/use-profile";
+import { useAppPalette } from "@/hooks/use-theme-color";
+import { useExpenses } from "@/hooks/use-expenses";
 
 export default function HomeScreen() {
   const { paddedContainer, horizontalGutter } = useResponsiveLayout();
   const { format } = useCurrency();
+  const { avatarUri } = useProfile();
+  const colors = useAppPalette();
+  const { filteredExpenses } = useExpenses();
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={[styles.container, paddedContainer]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={["top"]}>
+      <View style={[styles.container, paddedContainer, { backgroundColor: colors.background }]}>
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Text style={styles.topTitle}>Dashboard</Text>
+        <Text style={[styles.topTitle, { color: colors.text }]}>Dashboard</Text>
 
         <Pressable style={styles.avatarWrapper}>
           <Image
-            source={{
-              uri: "https://lh3.googleusercontent.com/aida-public/AB6AXuCOC3SpvHPY_CvSik0nUzNcuBNWC3kK_Ilj-fVw9IcbMqiJOKGs6zt-Hix0lKfX6YWT9bDK4oP8bgNVR-pqJPoCTDplAtbp69MYiYenjP0PhoKICATbsGc99PplUfEj-x0GY2vATrolhmArKOOe70094z1RrpRg6pvh0g6sJAwMJdFweNdmPDMIn6wns6X_B5uHDUQciUq8HSYylsYNVW4sZOhZAgLXRhS3lgpI81IY9Q1f37loNKw1LdQqh3J48f6X6Q4Nq6zVBiI",
-            }}
+            source={{ uri: avatarUri }}
             style={styles.avatar}
           />
         </Pressable>
@@ -36,33 +33,46 @@ export default function HomeScreen() {
 
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Summary Card */}
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryLabel}>Total Spend This Month</Text>
-          <Text style={styles.summaryValue}>{format(1204.5)}</Text>
+        <View style={[styles.summaryCard, { backgroundColor: colors.card }]}>
+          <Text style={[styles.summaryLabel, { color: colors.muted }]}>Total Spend This Month</Text>
+          <Text style={[styles.summaryValue, { color: colors.text }]}>{format(1204.5)}</Text>
         </View>
 
         {/* Filter Chips */}
         <View style={styles.filterRow}>
-          <Pressable style={[styles.chip, styles.activeChip]}>
+          <Pressable
+            style={[
+              styles.chip,
+              { backgroundColor: colors.card },
+              styles.activeChip,
+              { backgroundColor: colors.primary },
+            ]}
+          >
             <Text style={styles.activeChipText}>All</Text>
           </Pressable>
 
-          <Pressable style={styles.chip}>
-            <Text style={styles.chipText}>Business</Text>
+          <Pressable style={[styles.chip, { backgroundColor: colors.card }]}>
+            <Text style={[styles.chipText, { color: colors.text }]}>Business</Text>
           </Pressable>
 
-          <Pressable style={styles.chip}>
-            <Text style={styles.chipText}>Personal</Text>
+          <Pressable style={[styles.chip, { backgroundColor: colors.card }]}>
+            <Text style={[styles.chipText, { color: colors.text }]}>Personal</Text>
           </Pressable>
         </View>
 
         {/* Section Title */}
-        <Text style={styles.sectionTitle}>Recent Expenses</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Expenses</Text>
 
         {/* Expenses List */}
         <View style={styles.list}>
-          {expenses.map((item, index) => (
-            <View key={index} style={styles.item}>
+          {filteredExpenses.map((item) => (
+            <View
+              key={item.id}
+              style={[
+                styles.item,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
               <View style={styles.itemLeft}>
                 <View style={styles.imageBox}>
                   <Image
@@ -72,56 +82,32 @@ export default function HomeScreen() {
                 </View>
 
                 <View>
-                  <Text style={styles.itemTitle}>{item.title}</Text>
-                  <Text style={styles.itemSub}>{item.sub}</Text>
+                  <Text style={[styles.itemTitle, { color: colors.text }]}>{item.title}</Text>
+                  <Text style={[styles.itemSub, { color: colors.muted }]}>{item.sub}</Text>
                 </View>
               </View>
 
-              <Text style={styles.itemAmount}>-{format(item.amount)}</Text>
+              <Text style={[styles.itemAmount, { color: colors.text }]}>
+                -{format(item.amount)}
+              </Text>
             </View>
           ))}
         </View>
       </ScrollView>
 
       {/* Floating Action Button */}
-      <Pressable style={[styles.fab, { right: horizontalGutter }]}>
+      <Pressable
+        style={[
+          styles.fab,
+          { right: horizontalGutter, backgroundColor: colors.secondary },
+        ]}
+      >
         <MaterialIcons name="add" size={28} color="#fff" />
       </Pressable>
       </View>
     </SafeAreaView>
   );
 }
-
-const expenses = [
-  {
-    title: "Starbucks",
-    sub: "Food & Drink • Oct 26",
-    amount: 5.75,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuC-GxQvmmCpUgBT_XyQCBTX_pKmIzkIbGQ5K-vLf3B1cFZeP1J_PfNfYEVza30Hv9S1TR2Z1iyrH9RTtqgB3GAXOq4EcfA0fzsJvQTJH00svH9f8e3EOdbBs3ePL27F8L8g7UuyLo6CVx1QsANCKIs9HPeKCPJtaMWW1rOB4kmR4_HdyV2k57f5_oaHXgi58NRF386pjBOiiKwx60qO-D4QTGYEeHWwSSKQnfwjbU2G4IHXx_2QFoZa4-CdnmbF8gPqMX4o-nXq1gs",
-  },
-  {
-    title: "Amazon.com",
-    sub: "Shopping • Oct 25",
-    amount: 42.99,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuD7inu0uOQWwPrBkEI4t9tDd3bRVyOMf2otSac1Fiir4afCqMa5v0v3xaxnkyIlyGMqDikVa7miMlLV3psYxbwEKEWzwO301QPRk6v68go9CaAQsdAnq7pFhKgUGNXA4auxKFtBAmVoAptI2fDeyqob8OYqqsE-0FAL-TlAJ55KxLHjYttlRwEL-_T_5gWb53XWjSSgDO7DNhjUUJCnX2mLYQ2L3QonAscSB0XtgdZ12EhZFw1spBywBvO4iuymZcjxjxLL1sRtWC0",
-  },
-  {
-    title: "Shell Gas",
-    sub: "Transportation • Oct 24",
-    amount: 55.12,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuBrn38rrkDJBNfZ28wZxzHAdMHyzi_ur6Y2MEIbV98ibDWbUH5SMaiywAyes9emC1S9D1COycvCW-G0JAVBu6vTKpXlskb0HDr23Rwna4fktbvj61kSLSI9212orXP73BrRhV8k-oxrKas05o5x9la8W9EzP7J7YEj_HcvEuFpj97BaW6VUdLs3q3FLOCtczVUo3c0rNKRSmC-ooly_HsyLmG2rXMycoNlA7G4RNG-Gna4pYsYKIdPtno_Lv2ehUKkbdFlMuzoJtCE",
-  },
-  {
-    title: "Apple",
-    sub: "Subscriptions • Oct 22",
-    amount: 9.99,
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCBWPXLtiwTGQC4_cMArxFSIdEqfwm2LHoMXm0mnE3X-7QwlGaHO_Mbm0gfzqD3f1QL-eamvgqIYAQDEpr5sPLIFWw8nMbEzfZ7imKy8ys9Xc4s7gLmg-jPzgH6qz06XJwdI25UeG4yugiD0TApI82Qocdw9wvpV2bFU1yMgugkDrFErL5ZjzPSY4mVN_0ROtkKg-QPu_F74iTa7JUUhZmRXVYWIxbB8fI-S7HSyoVWyx5zJXir_wM8MpP5j99wQUgKaEcbTPVb4Rw",
-  },
-];
 
 const styles = StyleSheet.create({
   safeArea: {

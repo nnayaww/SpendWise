@@ -1,16 +1,6 @@
 // ReportsScreen.tsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  Platform,
-  Pressable,
-  LayoutChangeEvent,
-} from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Platform, Pressable, LayoutChangeEvent } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import Svg, { Circle } from "react-native-svg";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -161,20 +151,27 @@ function computeDonutSegments(categories: Category[], r: number) {
   const total = categories.reduce((s, c) => s + c.value, 0);
   if (total <= 0) return [];
 
-  // Normalize and force the last segment to consume any rounding remainder
-  let cumulative = 0;
+  // Build contiguous segments whose total arc length does not exceed the circle.
+  let cumulativePortion = 0;
+
   return categories.map((c, idx) => {
     const rawPortion = c.value / total;
-    const portion = idx === categories.length - 1 ? Math.max(0, 1 - cumulative) : rawPortion;
-    const dash = Math.max(0.001, portion * circumference);
-    // Use contiguous offsets so arcs meet without a gap
-    const offset = circumference * (1 - cumulative);
-    cumulative += portion;
+    const portion =
+      idx === categories.length - 1
+        ? Math.max(0, 1 - cumulativePortion)
+        : rawPortion;
+
+    const length = Math.max(0.001, portion * circumference);
+    const offset = cumulativePortion * circumference; // how far along the circle this segment starts
+
+    cumulativePortion += portion;
+
     return {
       color: c.color,
-      dash,
+      length,
       offset,
       portion,
+      circumference,
     };
   });
 }
@@ -363,13 +360,7 @@ export default function ReportsScreen(): JSX.Element {
   return (
     <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.topLeft} onPress={() => console.log("Back tapped")}>
-          <MaterialIcons name="arrow-back-ios" size={20} color="#1C1C1E" />
-        </TouchableOpacity>
-
         <Text style={styles.topTitle}>Reports & Analytics</Text>
-
-        <View style={styles.topRight} />
       </View>
 
       {/* Segmented control */}
@@ -476,28 +467,24 @@ export default function ReportsScreen(): JSX.Element {
             {/* Donut (Svg) */}
             <View style={styles.donutWrap}>
               <Svg width={DONUT_SIZE} height={DONUT_SIZE} viewBox={`0 0 ${DONUT_SIZE} ${DONUT_SIZE}`}>
-                {donutSegments.map((seg, i) => {
-                  const circumference = 2 * Math.PI * DONUT_RADIUS;
-                  // animate strokeDashoffset by multiplying offset by (1 - progress)
-                  // We'll derive a quick progress using JS (since SVG doesn't animate by itself here).
-                  // For simplicity: use the final offsets — we also animate the strokeDasharray via simple width scaling using opacity hints
-                  return (
-                    <Circle
-                      key={`seg-${i}`}
-                      cx={DONUT_SIZE / 2}
-                      cy={DONUT_SIZE / 2}
-                      r={DONUT_RADIUS}
-                      stroke={seg.color}
-                      strokeWidth={DONUT_STROKE}
-                      strokeLinecap="round"
-                      fill="none"
-                      strokeDasharray={`${seg.dash} ${circumference - seg.dash}`}
-                      strokeDashoffset={seg.offset}
-                      rotation={-90}
-                      origin={`${DONUT_SIZE / 2}, ${DONUT_SIZE / 2}`}
-                    />
-                  );
-                })}
+                {donutSegments.map((seg, i) => (
+                  <Circle
+                    key={`seg-${i}`}
+                    cx={DONUT_SIZE / 2}
+                    cy={DONUT_SIZE / 2}
+                    r={DONUT_RADIUS}
+                    stroke={seg.color}
+                    strokeWidth={DONUT_STROKE}
+                    strokeLinecap="round"
+                    fill="none"
+                    // Draw only this segment length, leave the rest transparent.
+                    strokeDasharray={`${seg.length} ${seg.circumference}`}
+                    // Negative offset moves the visible arc forward along the circle.
+                    strokeDashoffset={-seg.offset}
+                    rotation={-90}
+                    origin={`${DONUT_SIZE / 2}, ${DONUT_SIZE / 2}`}
+                  />
+                ))}
               </Svg>
 
               <View style={styles.donutCenter}>
@@ -509,7 +496,10 @@ export default function ReportsScreen(): JSX.Element {
             {/* Legend */}
             <View style={styles.legend}>
               {categories.map((c) => {
-                const pct = Math.round((c.value / totalCategories) * 100);
+                const pct =
+                  totalCategories > 0
+                    ? Math.round((c.value / totalCategories) * 100)
+                    : 0;
                 return (
                   <View key={c.id} style={styles.legendRow}>
                     <View style={[styles.legendDot, { backgroundColor: c.color }]} />
@@ -556,27 +546,13 @@ const styles = StyleSheet.create({
   },
 
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 14,
     paddingTop: Platform.OS === "ios" ? 50 : 12,
     paddingBottom: 10,
   },
 
-  topLeft: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  topRight: {
-    width: 40,
-  },
-
   topTitle: {
-    flex: 1,
-    textAlign: "center",
+    textAlign: "left",
     fontSize: 18,
     fontWeight: "700",
     color: "#1C1C1E",

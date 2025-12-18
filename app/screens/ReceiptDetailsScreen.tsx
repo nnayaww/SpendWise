@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { Palette } from "@/constants/theme";
 import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
@@ -23,11 +23,30 @@ const ReceiptDetailsScreen = () => {
   const router = useRouter();
   const { format } = useCurrency();
 
-  const [merchant, setMerchant] = useState("The Corner Cafe");
-  const [amount, setAmount] = useState("24.50");
-  const [date, setDate] = useState("Oct 26, 2023");
+  const params = useLocalSearchParams<{
+    ocrText?: string;
+    vendor_name?: string;
+    purchase_date?: string;
+    total_amount?: string;
+    imageUri?: string;
+  }>();
+
+  const initialMerchant =
+    (typeof params.vendor_name === "string" && params.vendor_name) || "The Corner Cafe";
+  const initialAmount =
+    (typeof params.total_amount === "string" && params.total_amount) || "24.50";
+  const initialDate =
+    (typeof params.purchase_date === "string" && params.purchase_date) || "Oct 26, 2023";
+  const initialNotes =
+    (typeof params.ocrText === "string" && params.ocrText.trim().length > 0
+      ? params.ocrText
+      : "");
+
+  const [merchant, setMerchant] = useState(initialMerchant);
+  const [amount, setAmount] = useState(initialAmount);
+  const [date, setDate] = useState(initialDate);
   const [category, setCategory] = useState("Food & Drink");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(initialNotes);
 
   const numericAmount = Number(amount) || 0;
 
@@ -55,6 +74,7 @@ const ReceiptDetailsScreen = () => {
             <ImageBackground
               source={{
                 uri:
+                  (typeof params.imageUri === "string" && params.imageUri) ||
                   "https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=1200&q=80",
               }}
               style={[styles.hero, { height: isCompact ? 210 : 250 }]}

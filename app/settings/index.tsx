@@ -6,12 +6,18 @@ import {
   Pressable,
   ScrollView,
   ImageBackground,
+  Switch,
+  Alert,
 } from "react-native";
 import { Href, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useProfile } from "@/hooks/use-profile";
+import { useSettings } from "@/hooks/use-settings";
 
 export default function SettingsScreen(): JSX.Element {
   const router = useRouter();
+  const { avatarUri, fullName, email, clearAuthSession } = useProfile();
+  const { biometricEnabled, biometricSupported, toggleBiometric } = useSettings();
 
   const goTo = (path: Href): void => {
     router.push(path);
@@ -37,17 +43,14 @@ export default function SettingsScreen(): JSX.Element {
           onPress={() => goTo("/settings/manage-profile")}
         >
           <ImageBackground
-            source={{
-              uri:
-                "https://lh3.googleusercontent.com/aida-public/AB6AXuCfyLUIwDoDxa2ASRSOkOV1Lbb4dR1C41-MiEG72juefizJEXMz-n9m36MswSH0WyNq-u-WjsBcN5GVVln4RTmpaqUgBoS_A_HLEBg2PNnSMQM5XuFO_e2FFdka-SHaNORMSlOR4Yc1mSJflYAG93IXjCEks_D57r7jfA7A4WfcGP8lyRaY_ZfJuVf10JpE-vItAn4hCt9FVMTntiik536VMrL4HJBAK3RDxtsmJac8q4Aw-esXyyd0xkXJPBFiEdBXf3lBcWjidJ4",
-            }}
+            source={{ uri: avatarUri }}
             style={styles.avatar}
             imageStyle={{ borderRadius: 999 }}
-          ></ImageBackground>
+          />
 
           <View style={styles.profileTextWrap}>
-            <Text style={styles.profileName}>Alex Morgan</Text>
-            <Text style={styles.profileEmail}>alex.morgan@email.com</Text>
+            <Text style={styles.profileName}>{fullName}</Text>
+            <Text style={styles.profileEmail}>{email || "Tap to manage your details"}</Text>
           </View>
 
           <MaterialIcons
@@ -103,6 +106,21 @@ export default function SettingsScreen(): JSX.Element {
             title="Enable Biometric Lock"
             icon="fingerprint"
             switchEnabled
+            switchValue={!!biometricEnabled}
+            onToggle={async () => {
+              if (biometricSupported === false) {
+                Alert.alert(
+                  "Biometric unavailable",
+                  "Your device does not have biometrics set up. Enable Face ID / Touch ID or fingerprint in system settings first."
+                );
+                return;
+              }
+              try {
+                await toggleBiometric();
+              } catch {
+                Alert.alert("Biometric error", "We couldn't update biometric lock. Try again.");
+              }
+            }}
             onPress={() => {}}
           />
           <SettingsItem
@@ -140,7 +158,10 @@ export default function SettingsScreen(): JSX.Element {
         {/* Logout */}
         <Pressable
           style={styles.logoutBtn}
-          onPress={() => router.replace("/screens/LoginScreen")}
+          onPress={() => {
+            clearAuthSession();
+            router.replace("/screens/LoginScreen");
+          }}
         >
           <Text style={styles.logoutText}>Log Out</Text>
         </Pressable>
@@ -158,6 +179,8 @@ type SettingsItemProps = {
   subLabel?: string;
   rightLabel?: string;
   switchEnabled?: boolean;
+  switchValue?: boolean;
+  onToggle?: () => void | Promise<void>;
 };
 
 const SettingsItem: React.FC<SettingsItemProps> = ({
@@ -167,6 +190,8 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
   rightLabel,
   switchEnabled,
   onPress,
+  switchValue,
+  onToggle,
 }) => {
   return (
     <Pressable style={styles.item} onPress={onPress}>
@@ -185,7 +210,14 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
       {rightLabel ? (
         <Text style={styles.rightLabel}>{rightLabel}</Text>
       ) : switchEnabled ? (
-        <View style={styles.switchMock}></View>
+        <Switch
+          value={!!switchValue}
+          onValueChange={() => {
+            if (onToggle) {
+              onToggle();
+            }
+          }}
+        />
       ) : (
         <MaterialIcons name="chevron-right" size={22} color="#8A8A8E" />
       )}
@@ -218,13 +250,15 @@ const styles = StyleSheet.create({
 
   header: {
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingTop: 30,
+    paddingBottom: 12,
     flexDirection: "row",
     alignItems: "center",
   },
 
   backBtn: {
     height: 40,
+    paddingTop:10,
     width: 40,
     borderRadius: 20,
     justifyContent: "center",

@@ -1,4 +1,4 @@
-import React, { JSX } from "react";
+import React, { JSX, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -57,6 +57,8 @@ const SAMPLE_NOTIFICATIONS: NotificationItem[] = [
   },
 ];
 
+type NotificationFilter = "all" | "bills" | "budgets";
+
 function variantColor(variant: NotificationVariant): { bg: string; icon: string } {
   switch (variant) {
     case "warning":
@@ -112,10 +114,25 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ item, onPress }) =>
 
 export default function NotificationsScreen(): JSX.Element {
   const router = useRouter();
+  const [activeFilter, setActiveFilter] = useState<NotificationFilter>("all");
 
   const handleBack = (): void => {
     router.back();
   };
+
+  const filteredNotifications = useMemo(() => {
+    switch (activeFilter) {
+      case "bills":
+        return SAMPLE_NOTIFICATIONS.filter((n) => n.variant === "bill");
+      case "budgets":
+        return SAMPLE_NOTIFICATIONS.filter(
+          (n) => n.variant === "warning" || n.variant === "feature",
+        );
+      case "all":
+      default:
+        return SAMPLE_NOTIFICATIONS;
+    }
+  }, [activeFilter]);
 
   const renderItem = ({ item }: { item: NotificationItem }) => (
     <NotificationCard
@@ -133,7 +150,7 @@ export default function NotificationsScreen(): JSX.Element {
         {/* Top bar */}
         <View style={styles.header}>
           <Pressable style={styles.backBtn} onPress={handleBack} accessibilityLabel="Go back">
-            <MaterialIcons name="arrow-back-ios" size={20} color="#1A202C" />
+            <MaterialIcons name="arrow-back" size={22} color="#1A202C" />
           </Pressable>
 
           <Text style={styles.headerTitle}>Notifications</Text>
@@ -149,22 +166,52 @@ export default function NotificationsScreen(): JSX.Element {
 
         {/* Filters row */}
         <View style={styles.filterRow}>
-          <Pressable style={[styles.filterPill, styles.filterActive]}>
-            <Text style={[styles.filterText, styles.filterActiveText]}>All</Text>
+          <Pressable
+            style={[styles.filterPill, activeFilter === "all" && styles.filterActive]}
+            onPress={() => setActiveFilter("all")}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                activeFilter === "all" && styles.filterActiveText,
+              ]}
+            >
+              All
+            </Text>
           </Pressable>
 
-          <Pressable style={styles.filterPill}>
-            <Text style={styles.filterText}>Bills</Text>
+          <Pressable
+            style={[styles.filterPill, activeFilter === "bills" && styles.filterActive]}
+            onPress={() => setActiveFilter("bills")}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                activeFilter === "bills" && styles.filterActiveText,
+              ]}
+            >
+              Bills
+            </Text>
           </Pressable>
 
-          <Pressable style={styles.filterPill}>
-            <Text style={styles.filterText}>Budgets</Text>
+          <Pressable
+            style={[styles.filterPill, activeFilter === "budgets" && styles.filterActive]}
+            onPress={() => setActiveFilter("budgets")}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                activeFilter === "budgets" && styles.filterActiveText,
+              ]}
+            >
+              Budgets
+            </Text>
           </Pressable>
         </View>
 
         {/* List */}
         <FlatList
-          data={SAMPLE_NOTIFICATIONS}
+          data={filteredNotifications}
           keyExtractor={(i) => i.id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}

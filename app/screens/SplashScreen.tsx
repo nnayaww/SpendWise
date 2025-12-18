@@ -6,56 +6,67 @@ import { useRouter } from "expo-router";
 
 import { Palette } from "@/constants/theme";
 import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
-
-const metrics = [
-  { label: "Active budgets", value: "5" },
-  { label: "Receipts synced", value: "128" },
-  { label: "Teams", value: "3" },
-];
+import { useProfile } from "@/hooks/use-profile";
 
 export default function SplashScreen() {
   const router = useRouter();
   const { paddedContainer } = useResponsiveLayout();
+  const { authToken } = useProfile();
 
+  // If we already have a stored auth token, go straight to the app.
   useEffect(() => {
+    if (authToken) {
+      router.replace("/");
+      return;
+    }
+
     const timer = setTimeout(() => {
       // Preload login after the splash is visible for a moment
       router.prefetch("/screens/LoginScreen");
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [router]);
+  }, [authToken, router]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
       <View style={[styles.content, paddedContainer]}>
-        <View style={styles.logoBox}>
-          <MaterialIcons name="account-balance-wallet" size={48} color="#fff" />
-        </View>
-
-        <Text style={styles.title}>SpendWise</Text>
-        <Text style={styles.subtitle}>Modern expense operations for growing teams</Text>
-
-        <View style={styles.metricsRow}>
-          {metrics.map((metric) => (
-            <View key={metric.label} style={styles.metricCard}>
-              <Text style={styles.metricValue}>{metric.value}</Text>
-              <Text style={styles.metricLabel}>{metric.label}</Text>
+        {/* Hero */}
+        <View style={styles.hero}>
+          <View style={styles.logoShell}>
+            <View style={styles.logoCircle}>
+              <MaterialIcons name="account-balance-wallet" size={40} color={Palette.primary} />
             </View>
-          ))}
+            <Text style={styles.appName}>SpendWise</Text>
+            <Text style={styles.kicker}>Money, but organized</Text>
+          </View>
+
+          <View style={styles.textBlock}>
+            <Text style={styles.title}>Welcome to SpendWise</Text>
+            <Text style={styles.subtitle}>
+              Track budgets, scan receipts, and stay on top of every cedi in one clean workspace.
+            </Text>
+          </View>
         </View>
 
-        <Pressable style={styles.primaryBtn} onPress={() => router.replace("/screens/LoginScreen")}
-        >
-          <Text style={styles.primaryBtnText}>Get started</Text>
-          <MaterialIcons name="arrow-forward" size={20} color="#fff" />
-        </Pressable>
+        {/* Actions */}
+        <View style={styles.actions}>
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={() => router.replace("/screens/LoginScreen")}
+          >
+            <Text style={styles.primaryBtnText}>Get started</Text>
+            <MaterialIcons name="arrow-forward" size={20} color="#0B69FF" />
+          </Pressable>
 
-        <Pressable style={styles.secondaryBtn} onPress={() => router.replace("/")}
-        >
-          <Text style={styles.secondaryText}>Preview dashboard</Text>
-        </Pressable>
+          <Pressable
+            style={styles.secondaryBtn}
+            onPress={() => router.replace("/")}
+          >
+            <Text style={styles.secondaryText}>Preview dashboard</Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -64,79 +75,83 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Palette.primary,
+    backgroundColor: "#ffffff",
   },
   content: {
     flex: 1,
-    alignItems: "center",
+    paddingVertical: 32,
     justifyContent: "center",
-    padding: 24,
-    gap: 24,
   },
-  logoBox: {
-    height: 90,
-    width: 90,
-    borderRadius: 28,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.3)",
+  hero: {
+    gap: 24,
+    alignItems: "center",
+  },
+  logoShell: {
+    alignSelf: "center",
+    alignItems: "center",
+  },
+  logoCircle: {
+    height: 76,
+    width: 76,
+    borderRadius: 999,
+    backgroundColor: "rgba(11,105,255,0.08)",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
+    marginBottom: 8,
+  },
+  appName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#0f172a",
+  },
+  textBlock: {
+    gap: 8,
+    marginTop: 8,
+    alignItems: "center",
+  },
+  kicker: {
+    marginTop: 8,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    color: "#6b7280",
   },
   title: {
-    fontSize: 38,
-    fontWeight: "700",
-    color: "#fff",
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#0f172a",
   },
   subtitle: {
-    fontSize: 16,
-    textAlign: "center",
-    color: "rgba(255,255,255,0.85)",
+    fontSize: 15,
+    color: "#4b5563",
     lineHeight: 22,
+    textAlign: "center",
   },
-  metricsRow: {
-    flexDirection: "row",
+  actions: {
     gap: 12,
-  },
-  metricCard: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    marginTop: 32,
     alignItems: "center",
-  },
-  metricValue: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#fff",
-  },
-  metricLabel: {
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    color: "rgba(255,255,255,0.7)",
   },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 8,
-    backgroundColor: "#fff",
+    backgroundColor: "#F9FAFB",
     paddingHorizontal: 24,
     paddingVertical: 14,
-    borderRadius: 16,
-    marginTop: 12,
+    borderRadius: 18,
   },
   primaryBtnText: {
-    color: Palette.primary,
+    color: "#0B69FF",
     fontWeight: "700",
     fontSize: 16,
   },
   secondaryBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    alignItems: "center",
+    paddingVertical: 6,
   },
   secondaryText: {
-    color: "rgba(255,255,255,0.9)",
+    color: "rgba(148,163,184,1)",
     fontWeight: "600",
     textDecorationLine: "underline",
   },

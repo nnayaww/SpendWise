@@ -1,22 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   ImageBackground,
+  Modal,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
-  Switch,
   Text,
   View,
-  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { CameraView, CameraType, useCameraPermissions } from "expo-camera";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import * as DocumentPicker from "expo-document-picker";
 
 import { Palette } from "@/constants/theme";
 import { useResponsiveLayout } from "@/hooks/use-responsive-layout";
+import { useProfile } from "@/hooks/use-profile";
 
 const tips = [
   {
@@ -45,14 +48,15 @@ const recentCaptures = [
 export default function ScanReceiptScreen() {
   const router = useRouter();
   const { paddedContainer } = useResponsiveLayout();
+  const { authToken } = useProfile();
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
 
   const [flashEnabled, setFlashEnabled] = useState(false);
-  const [autoUpload, setAutoUpload] = useState(true);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [cameraFacing, setCameraFacing] = useState<CameraType>("back");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [showTipsModal, setShowTipsModal] = useState(true);
 
   useEffect(() => {
     if (!permission) {
@@ -78,8 +82,94 @@ export default function ScanReceiptScreen() {
     setPreviewUri(null);
   };
 
-  const handleContinue = () => {
-    router.push("/screens/ReceiptDetailsScreen");
+  const handleContinue = async () => {
+    if (!previewUri) {
+      Alert.alert("No receipt captured", "Please capture a photo of your receipt first.");
+      return;
+    }
+
+    if (!authToken) {
+      Alert.alert(
+        "Sign-in required",
+        "You need to be signed in before scanning receipts. Please log in, then try again."
+      );
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+
+      const formData = new FormData();
+      formData.append("file", {
+        uri: previewUri,
+        name: "receipt.jpg",
+        type: "image/jpeg",
+      } as any);
+
+      const response = await fetch(
+        "https://receipt-management-latest.onrender.com/api/ocr/extract",
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: formData,
+        }
+      );
+
+      const rawBody = await response.text();
+      let json: any = null;
+      try {
+        json = rawBody ? JSON.parse(rawBody) : null;
+      } catch {
+        // non-JSON response, keep text for error message below
+      }
+
+      if (!response.ok) {
+        const serverMessage = json?.message || json?.error || rawBody;
+        throw new Error(serverMessage || `Request failed with status ${response.status}`);
+      }
+
+      if (!json || (!json.data && !json.text)) {
+        throw new Error("Unexpected response from OCR service");
+      }
+
+      const {
+        text: ocrText,
+        parsed_fields,
+      } = (json.data ?? json) as {
+        text?: string;
+        parsed_fields?: {
+          vendor_name?: string;
+          purchase_date?: string;
+          total_amount?: number | string;
+        };
+      };
+
+      router.push({
+        pathname: "/screens/ReceiptDetailsScreen",
+        params: {
+          ocrText: ocrText ?? "",
+          vendor_name: parsed_fields?.vendor_name ?? "",
+          purchase_date: parsed_fields?.purchase_date ?? "",
+          total_amount:
+            parsed_fields?.total_amount !== undefined &&
+            parsed_fields?.total_amount !== null
+              ? String(parsed_fields.total_amount)
+              : "",
+          imageUri: previewUri,
+        },
+      });
+    } catch (error) {
+      console.warn("Failed to process receipt", error);
+      Alert.alert(
+        "Processing failed",
+        "We couldn't read this receipt. Please try again with a clearer photo."
+      );
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -90,9 +180,6 @@ export default function ScanReceiptScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Pressable style={styles.iconButton} onPress={() => router.back()}>
-            <MaterialIcons name="arrow-back" size={22} color={Palette.textLight} />
-          </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Scan receipt</Text>
             <Text style={styles.subtitle}>Autocrop the paper and extract totals</Text>
@@ -116,7 +203,7 @@ export default function ScanReceiptScreen() {
               <CameraView
                 ref={cameraRef}
                 style={styles.cameraSurface}
-                facing={cameraFacing}
+                facing="back"
                 enableTorch={flashEnabled}
                 mode="picture"
               >
@@ -161,59 +248,42 @@ export default function ScanReceiptScreen() {
               />
               <Text style={styles.cameraOptionText}>Flash</Text>
             </Pressable>
-            <Pressable
-              style={styles.cameraOption}
-              onPress={() => setCameraFacing((prev) => (prev === "back" ? "front" : "back"))}
-            >
-              <MaterialIcons name="flip-camera-android" size={22} color={Palette.mutedLight} />
-              <Text style={styles.cameraOptionText}>Flip</Text>
-            </Pressable>
-            <Pressable style={styles.cameraOption} onPress={() => setAutoUpload((prev) => !prev)}>
-              <MaterialIcons
-                name={autoUpload ? "cloud-upload" : "cloud-off"}
-                size={22}
-                color={autoUpload ? Palette.primary : Palette.mutedLight}
-              />
-              <Text style={styles.cameraOptionText}>Auto upload</Text>
-            </Pressable>
           </View>
         </View>
 
-        <View style={styles.settingsCard}>
-          <View style={styles.settingRow}>
-            <View>
-              <Text style={styles.settingLabel}>Flash assist</Text>
-              <Text style={styles.settingMeta}>Use torch below 40% brightness</Text>
-            </View>
-            <Switch
-              value={flashEnabled}
-              onValueChange={setFlashEnabled}
-              trackColor={{ false: Palette.borderLight, true: Palette.primary }}
-            />
-          </View>
-          <View style={styles.separator} />
-          <View style={styles.settingRow}>
-            <View>
-              <Text style={styles.settingLabel}>Auto upload</Text>
-              <Text style={styles.settingMeta}>Send captures straight to Inbox</Text>
-            </View>
-            <Switch
-              value={autoUpload}
-              onValueChange={setAutoUpload}
-              trackColor={{ false: Palette.borderLight, true: Palette.primary }}
-            />
-          </View>
-        </View>
+        {/* Flash assist and auto upload settings removed as requested */}
 
         <View style={styles.actionsRow}>
-          <Pressable style={styles.secondaryBtn}>
+          <Pressable
+            style={styles.secondaryBtn}
+            onPress={async () => {
+              try {
+                const result = await DocumentPicker.getDocumentAsync({
+                  type: "application/pdf",
+                  copyToCacheDirectory: true,
+                  multiple: false,
+                });
+
+                if (result.canceled) {
+                  return;
+                }
+
+                const file = result.assets?.[0];
+                if (file) {
+                  Alert.alert("PDF selected", file.name ?? "Your receipt PDF has been selected.");
+                }
+              } catch (error) {
+                Alert.alert("Upload failed", "We couldn't open your PDF. Please try again.");
+              }
+            }}
+          >
             <MaterialIcons name="upload-file" size={20} color={Palette.primary} />
             <Text style={styles.secondaryBtnText}>Upload PDF</Text>
           </Pressable>
           <Pressable
             style={styles.captureBtn}
             onPress={previewUri ? handleRetake : handleCapture}
-            disabled={isCapturing}
+            disabled={isCapturing || isProcessing}
           >
             {isCapturing ? (
               <ActivityIndicator color="#fff" />
@@ -224,26 +294,26 @@ export default function ScanReceiptScreen() {
         </View>
 
         {previewUri && (
-          <Pressable style={styles.reviewBtn} onPress={handleContinue}>
-            <MaterialIcons name="arrow-forward" size={20} color="#fff" />
-            <Text style={styles.reviewText}>Review & continue</Text>
+          <Pressable
+            style={[styles.reviewBtn, isProcessing && styles.reviewBtnDisabled]}
+            onPress={handleContinue}
+            disabled={isProcessing}
+          >
+            {isProcessing ? (
+              <>
+                <ActivityIndicator color="#fff" />
+                <Text style={styles.reviewText}>Processing receipt…</Text>
+              </>
+            ) : (
+              <>
+                <MaterialIcons name="arrow-forward" size={20} color="#fff" />
+                <Text style={styles.reviewText}>Review & continue</Text>
+              </>
+            )}
           </Pressable>
         )}
 
-        <View style={styles.infoCard}>
-          <Text style={styles.sectionTitle}>Pro tips</Text>
-          {tips.map((tip) => (
-            <View key={tip.title} style={styles.tipRow}>
-              <View style={styles.tipIcon}>
-                <MaterialIcons name={tip.icon as any} size={20} color={Palette.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.tipTitle}>{tip.title}</Text>
-                <Text style={styles.tipDetail}>{tip.detail}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
+        {/* Pro tips are now shown as a popup when the screen launches */}
 
         <View style={styles.historyCard}>
           <View style={styles.historyHeader}>
@@ -271,6 +341,33 @@ export default function ScanReceiptScreen() {
             </View>
           ))}
         </View>
+        <Modal
+          visible={showTipsModal}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowTipsModal(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Pro tips</Text>
+              {tips.map((tip) => (
+                <View key={tip.title} style={styles.tipRow}>
+                  <View style={styles.tipIcon}>
+                    <MaterialIcons name={tip.icon as any} size={20} color={Palette.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.tipTitle}>{tip.title}</Text>
+                    <Text style={styles.tipDetail}>{tip.detail}</Text>
+                  </View>
+                </View>
+              ))}
+
+              <Pressable style={styles.modalButton} onPress={() => setShowTipsModal(false)}>
+                <Text style={styles.modalButtonText}>Okay</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
       </ScrollView>
     </SafeAreaView>
   );
@@ -289,6 +386,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: 16,
   },
   iconButton: {
@@ -435,7 +533,7 @@ const styles = StyleSheet.create({
   },
   cameraActions: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
   },
   cameraOption: {
     alignItems: "center",
@@ -445,33 +543,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Palette.mutedLight,
   },
-  settingsCard: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 16,
-    gap: 12,
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-  },
-  settingRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  settingLabel: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: Palette.textLight,
-  },
-  settingMeta: {
-    color: Palette.mutedLight,
-    marginTop: 2,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Palette.borderLight,
-  },
+  // Settings card removed (flash assist and auto upload)
   actionsRow: {
     flexDirection: "row",
     gap: 12,
@@ -515,19 +587,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
+  reviewBtnDisabled: {
+    opacity: 0.7,
+  },
   reviewText: {
     color: "#fff",
     fontWeight: "700",
     fontSize: 16,
-  },
-  infoCard: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 16,
-    gap: 12,
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
   },
   sectionTitle: {
     fontSize: 18,
@@ -554,6 +620,38 @@ const styles = StyleSheet.create({
   tipDetail: {
     color: Palette.mutedLight,
     marginTop: 2,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+  },
+  modalContent: {
+    width: "100%",
+    borderRadius: 20,
+    padding: 20,
+    backgroundColor: "#fff",
+    gap: 14,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: Palette.textLight,
+    marginBottom: 4,
+  },
+  modalButton: {
+    marginTop: 6,
+    alignSelf: "flex-end",
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: Palette.primary,
+  },
+  modalButtonText: {
+    color: "#fff",
+    fontWeight: "600",
   },
   historyCard: {
     backgroundColor: "#fff",
